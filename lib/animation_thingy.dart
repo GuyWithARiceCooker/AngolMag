@@ -1,6 +1,6 @@
 // import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'dart:ui';
 // import 'package:flutter_reactive_value/flutter_reactive_value.dart';
 
@@ -63,8 +63,15 @@ import 'dart:ui';
 // }
 
 class AnimationThingy extends StatefulWidget {
-  const AnimationThingy({super.key, required this.text});
+  const AnimationThingy({
+    super.key,
+    required this.text,
+    this.fontSize = 30,
+    this.color,
+  });
   final String text;
+  final double fontSize;
+  final Color? color;
   @override
   State<StatefulWidget> createState() => _AnimationThingyState();
 }
@@ -77,8 +84,7 @@ class _AnimationThingyState extends State<AnimationThingy>
   void initState() {
     super.initState();
     _controller = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 3500));
+        vsync: this, duration: const Duration(milliseconds: 3500));
     _animation = Tween<double>(begin: 20, end: 0).animate(_controller);
     _onAnimate();
   }
@@ -105,6 +111,7 @@ class _AnimationThingyState extends State<AnimationThingy>
       await _controller.forward();
     }
   }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -115,7 +122,10 @@ class _AnimationThingyState extends State<AnimationThingy>
             sigmaX: _animation.value,
             sigmaY: _animation.value,
           ),
-          child: Text(widget.text, style: const TextStyle(fontSize: 30)),
+          child: Text(
+            widget.text,
+            style: TextStyle(fontSize: widget.fontSize, color: widget.color),
+          ),
         );
       },
     );

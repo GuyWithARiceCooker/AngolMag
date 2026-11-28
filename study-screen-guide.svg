@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+  <defs>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#202820" flood-opacity=".14"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#e34d52"/></marker>
+    <style>
+      .label{font:700 25px system-ui,-apple-system,sans-serif;fill:#27362d}.small{font:500 18px system-ui,-apple-system,sans-serif;fill:#56665c}.call{stroke:#e34d52;stroke-width:3;fill:none;marker-end:url(#arrow);stroke-linecap:round;stroke-linejoin:round}.tag{font:700 17px system-ui,sans-serif;fill:#fff}
+    </style>
+  </defs>
+  <rect width="1600" height="1100" fill="#f4f2eb"/>
+  <text x="800" y="74" text-anchor="middle" class="label" style="font-size:36px">Így működik a tanulókártya</text>
+  <text x="800" y="110" text-anchor="middle" class="small">A válasz már látszik — értékeld, mennyire ment jól!</text>
+
+  <!-- phone / app screen -->
+  <g filter="url(#shadow)"><rect x="555" y="145" width="490" height="865" rx="40" fill="#fff"/><rect x="572" y="162" width="456" height="831" rx="27" fill="#fffdf7" stroke="#eae5d8" stroke-width="2"/></g>
+  <rect x="755" y="174" width="90" height="7" rx="4" fill="#d4d4cf"/>
+  <text x="800" y="229" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#50634f">12</text>
+  <text x="800" y="254" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#899189">hátralévő kártya</text>
+  <rect x="594" y="279" width="412" height="600" rx="22" fill="#fff" stroke="#ece8df" stroke-width="2"/>
+  <text x="800" y="367" text-anchor="middle" font-family="system-ui,sans-serif" font-size="34" font-weight="650" fill="#26352e">abandon</text>
+  <line x1="640" y1="408" x2="960" y2="408" stroke="#eeeae1" stroke-width="2"/>
+  <text x="800" y="482" text-anchor="middle" font-family="system-ui,sans-serif" font-size="30" font-weight="600" fill="#355640">elhagyni</text>
+  <text x="800" y="514" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" fill="#899189">a felfedett válasz</text>
+  <text x="800" y="665" text-anchor="middle" font-family="system-ui,sans-serif" font-size="13" fill="#9a9a92">Mennyire tudtad?</text>
+
+  <!-- answer rating buttons -->
+  <g font-family="system-ui,sans-serif" text-anchor="middle">
+    <g><circle cx="645" cy="746" r="34" fill="#e8f1fa"/><text x="645" y="757" font-size="30">😢</text><text x="645" y="804" font-size="14" font-weight="650" fill="#36516c">Újra</text></g>
+    <g><circle cx="748" cy="746" r="34" fill="#e9f3e7"/><text x="748" y="757" font-size="30">😕</text><text x="748" y="804" font-size="14" font-weight="650" fill="#426347">Nehéz</text></g>
+    <g><circle cx="852" cy="746" r="34" fill="#fff1d9"/><text x="852" y="757" font-size="30">🙂</text><text x="852" y="804" font-size="14" font-weight="650" fill="#805b22">Jó</text></g>
+    <g><circle cx="955" cy="746" r="34" fill="#fde8e5"/><text x="955" y="757" font-size="30">😘</text><text x="955" y="804" font-size="14" font-weight="650" fill="#8a423d">Könnyű</text></g>
+  </g>
+  <!-- footer utility icons -->
+  <g fill="#536759" font-family="system-ui,sans-serif" text-anchor="middle">
+    <circle cx="648" cy="915" r="22" fill="#eef2eb"/><text x="648" y="922" font-size="16" font-weight="700">W</text>
+    <circle cx="748" cy="915" r="22" fill="#eef2eb"/><text x="748" y="922" font-size="13" font-weight="700">H</text>
+    <circle cx="852" cy="915" r="22" fill="#eef2eb"/><text x="852" y="922" font-size="16">文</text>
+    <circle cx="952" cy="915" r="22" fill="#eef2eb"/><text x="952" y="922" font-size="19">♫</text>
+    <text x="648" y="958" font-size="11">Wiktionary</text><text x="748" y="958" font-size="11">Hunglish</text><text x="852" y="958" font-size="11">Fordítás</text><text x="952" y="958" font-size="11">Kiejtés</text>
+  </g>
+
+  <!-- colored callouts -->
+  <g>
+    <text x="84" y="300" class="label">Kérdés / kikérdezett szó</text><text x="84" y="332" class="small">Ezt próbáld felidézni magadtól.</text><path d="M390 318 C465 318 505 335 608 354" class="call"/>
+    <text x="1130" y="424" class="label">Válasz</text><text x="1130" y="456" class="small">A megoldás, ami most már látszik.</text><path d="M1110 440 C1054 440 1017 458 970 474" class="call"/>
+    <text x="84" y="603" class="label">Értékelő gombok</text><text x="84" y="635" class="small">A választásod szabja meg, mikor</text><text x="84" y="661" class="small">kerül elő újra ez a kártya.</text><path d="M397 636 C475 653 532 694 614 734" class="call"/>
+    <text x="1115" y="620" class="label">Mit jelentenek?</text>
+    <circle cx="1127" cy="661" r="8" fill="#e34d52"/><text x="1146" y="668" class="small"><tspan font-weight="700">Újra:</tspan> nem ment, hamarosan újra jön.</text>
+    <circle cx="1127" cy="704" r="8" fill="#e34d52"/><text x="1146" y="711" class="small"><tspan font-weight="700">Nehéz:</tspan> nehezen jutott eszedbe.</text>
+    <circle cx="1127" cy="747" r="8" fill="#e34d52"/><text x="1146" y="754" class="small"><tspan font-weight="700">Jó:</tspan> sikerült felidézned.</text>
+    <circle cx="1127" cy="790" r="8" fill="#e34d52"/><text x="1146" y="797" class="small"><tspan font-weight="700">Könnyű:</tspan> azonnal tudtad.</text>
+    <path d="M1110 714 C1058 714 1026 728 986 742" class="call"/>
+    <text x="84" y="884" class="label">Keresés és hang</text><text x="84" y="916" class="small">Szótárak, fordítás és kiejtés.</text><path d="M390 902 C485 902 540 915 615 915" class="call"/>
+    <text x="1115" y="875" class="label">Hátralévő kártyák</text><text x="1115" y="907" class="small">A felső szám a még soron lévő</text><text x="1115" y="933" class="small">kártyák számát mutatja.</text><path d="M1100 885 C1049 846 1018 523 820 244" class="call"/>
+  </g>
+  <rect x="600" y="1034" width="400" height="38" rx="19" fill="#e34d52"/><text x="800" y="1060" text-anchor="middle" class="tag">Példa: angol → magyar kártya</text>
+</svg>

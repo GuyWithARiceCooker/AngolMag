@@ -14,7 +14,7 @@ import 'package:flutter_reactive_value/flutter_reactive_value.dart'; // state ne
 import 'package:hive_again/enhuDictionary.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart'; // válasz ikonok
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_persistent_value_notifier/flutter_persistent_value_notifier.dart'; // state mentett
 import 'package:hive_again/animation_thingy.dart';
 import 'package:url_launcher/url_launcher.dart'; // url-ek megnyitásához .. tádáá
@@ -42,7 +42,6 @@ final showBudges = PersistentValueNotifier<bool>(
   initialValue: false,
 );
 
-
 // var targetLanguage = "en";
 // var sourceLanguage = "hu";
 
@@ -61,6 +60,8 @@ var passiveDueBox;
 var activeDueBox;
 var passiveStateBox;
 var activeStateBox;
+var passiveArchiveBox;
+var activeArchiveBox;
 
 var newStateCountPassive = ReactiveValueNotifier(0);
 var learningCountPassive = ReactiveValueNotifier(0);
@@ -79,11 +80,7 @@ var laterCountActive = ReactiveValueNotifier(0);
 
 var currentDue = ReactiveValueNotifier(0);
 
-var fsrs = f.FSRS();
-var card = f.Card();
-var now = DateTime.now();
-// print("Now: $now");
-var schedulingCards = fsrs.repeat(card, now);
+final fsrs = f.FSRS();
 
 var flutterTts = FlutterTts();
 
@@ -93,8 +90,9 @@ void main() async {
   WidgetsFlutterBinding
       .ensureInitialized(); // ez nem tudom mit csinál de nyafogott nélküle
 
-  await initPersistentValueNotifier(prefix: 'io.github.nameweird.angolmag');  // A unique SharedPreferences prefix for your app
-
+  await initPersistentValueNotifier(
+      prefix:
+          'io.github.nameweird.angolmag'); // A unique SharedPreferences prefix for your app
 
 // var engines = await glFlutterTts.getEngines;
 
@@ -116,6 +114,11 @@ void main() async {
   activeDueBox = await Hive.openBox('activeDueBox');
   passiveStateBox = await Hive.openBox('passiveStateBox');
   activeStateBox = await Hive.openBox('activeStateBox');
+  passiveArchiveBox = await Hive.openBox('passiveArchiveBox');
+  activeArchiveBox = await Hive.openBox('activeArchiveBox');
+
+  await _syncDeckMetadata(passiveCardsBox, passiveDueBox, passiveStateBox);
+  await _syncDeckMetadata(activeCardsBox, activeDueBox, activeStateBox);
 
   await meaningBox.clear();
 
@@ -159,32 +162,106 @@ void main() async {
   runApp(ValueListenableBuilder<String>(
     valueListenable: themeModeSetting,
     builder: (context, mode, _) => MaterialApp(
-    theme: ThemeData(
-      appBarTheme: AppBarTheme(
-        color: Colors.amberAccent,
+      theme: ThemeData(
+        useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFFFF8E8),
+          foregroundColor: Color(0xFF26352E),
+          elevation: 0,
+          centerTitle: true,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFFFF8E8),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF54745B),
+          surface: const Color(0xFFFFFDF7),
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFFFFFDF7),
+          elevation: 1,
+          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: const BorderSide(color: Color(0xFFEAE5D8)),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF355640),
+            side: const BorderSide(color: Color(0xFFB8C9B5)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+        ),
+        brightness: Brightness.light,
+        /* light theme settings */
       ),
-      scaffoldBackgroundColor: Colors.amber,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.amber,
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFA7C99D),
+          brightness: Brightness.dark,
+        ),
+        /* dark theme settings */
       ),
-      brightness: Brightness.light,
-      /* light theme settings */
-    ),
-    darkTheme: ThemeData(
-      brightness: Brightness.dark,
-      /* dark theme settings */
-    ),
-    // themeMode: darkMode.value,
-    themeMode: themeModeFromSetting(mode),
-    /* ThemeMode.system to follow system theme, 
+      // themeMode: darkMode.value,
+      themeMode: themeModeFromSetting(mode),
+      /* ThemeMode.system to follow system theme, 
          ThemeMode.light for light theme, 
          ThemeMode.dark for dark theme
       */
-    debugShowCheckedModeBanner: false,
-    title: 'AngolMag',
-    home: HomeRoute(),
+      debugShowCheckedModeBanner: false,
+      title: 'AngolMag',
+      home: const StartupSplash(),
     ),
   ));
+}
+
+class StartupSplash extends StatefulWidget {
+  const StartupSplash({super.key});
+
+  @override
+  State<StartupSplash> createState() => _StartupSplashState();
+}
+
+class _StartupSplashState extends State<StartupSplash> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const HomeRoute()),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/app_icon.png', width: 84, height: 84),
+            const SizedBox(width: 18),
+            Text(
+              'AngolMag',
+              style: TextStyle(
+                color: theme.colorScheme.onSurface,
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class HomeRoute extends StatelessWidget {
@@ -204,339 +281,420 @@ class HomeRoute extends StatelessWidget {
             padding: vPad,
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                  minHeight:
-                      (constraints.maxHeight - vPad.vertical).clamp(0.0, double.infinity)),
+                  minHeight: (constraints.maxHeight - vPad.vertical)
+                      .clamp(0.0, double.infinity)),
               child: IntrinsicHeight(
                 child: Column(
-            children: [
-              // Felső sor: a görgethető tartalom része (nem rögzített).
-              Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: wide
-                          ? kContentMaxWidth + 2 * kTopRowOverhang
-                          : double.infinity),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: wide ? 0 : 10),
-                    child: const TopRow(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: wide ? kContentMaxWidth : double.infinity),
-                  child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Card(
-              margin: EdgeInsets.all(10),
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
                   children: [
-                    Text('Passzív szókincs', style: TextStyle(fontSize: 26)),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'új státuszú: ${newStateCountPassive.reactiveValue(context)}'),
-                            Text(
-                                'tanulás alatt: ${learningCountPassive.reactiveValue(context)}'),
-                          ],
+                    // Felső sor: a görgethető tartalom része (nem rögzített).
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: wide
+                                ? kContentMaxWidth + 2 * kTopRowOverhang
+                                : double.infinity),
+                        child: Padding(
+                          padding:
+                              EdgeInsets.symmetric(horizontal: wide ? 0 : 10),
+                          child: const TopRow(),
                         ),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'átnéznivaló: ${reviewCountPassive.reactiveValue(context)}'),
-                            Text(
-                                'újra tanulás alatt: ${relearningCountPassive.reactiveValue(context)}'),
-                          ],
-                        ),
-                        Divider(),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'esedékes: ${dueCountPassive.reactiveValue(context)}'),
-                            Text(
-                                'később: ${laterCountPassive.reactiveValue(context)}'),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
-                    Wrap(
-                      alignment: WrapAlignment.spaceEvenly,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          child: FaIcon(FontAwesomeIcons.dumbbell),
-                          onPressed: () async {
-                            mode = "passive";
-                            if (dueCountPassive.value == 0) {
-                              showDialog(
-                                  context: context,
-                                  builder: (BuildContext context) {
-                                    return AlertDialog(
-                                      title: Text("Ó jaj!"),
-                                      content:
-                                          Text("Nincs esedékes átnéznivaló..."),
-                                    );
-                                  });
-                            } else {
-                              await nextPassiveCard();
-                              await getStatsAll();
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => const ReviewRoute()),
-                              );
-                            }
-                          },
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "passive";
-                            await plusFivePassive();
-                            await nextPassiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+5'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "passive";
-                            await plusFivePassive();
-                            await plusFivePassive();
-                            await nextPassiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+10'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "passive";
-                            await plusFivePassive();
-                            await plusFivePassive();
-                            await plusFivePassive();
-                            await plusFivePassive();
-                            await nextPassiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+20'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Card(
-              margin: EdgeInsets.all(10),
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Column(
-                  children: [
-                    Text('Aktív szókincs', style: TextStyle(fontSize: 26)),
-                    // Text(
-                    //     '${statsPassiveState.value.due} ${statsPassiveState.value.later} ${statsPassiveState.value.learning} ${statsPassiveState.value.overdue}'),
-                    // Text(statsActiveState.value.toString()), // nem kell
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'új státuszú: ${newStateCountActive.reactiveValue(context)}'),
-                            Text(
-                                'tanulás alatt: ${learningCountActive.reactiveValue(context)}'),
-                          ],
-                        ),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'átnéznivaló: ${reviewCountActive.reactiveValue(context)}'),
-                            Text(
-                                'újra tanulás alatt: ${relearningCountActive.reactiveValue(context)}'),
-                          ],
-                        ),
-                        Divider(),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 2,
-                          children: [
-                            Text(
-                                'esedékes: ${dueCountActive.reactiveValue(context)}'),
-                            Text(
-                                'később: ${laterCountActive.reactiveValue(context)}'),
-                          ],
-                        ),
-                      ],
-                    ),
-                    Wrap(
-                      alignment: WrapAlignment.spaceEvenly,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        OutlinedButton(
-                          child: FaIcon(FontAwesomeIcons.dumbbell),
-                          onPressed: () async {
-                            await getStatsAll();
-                            if (dueCountActive.value == 0) {
-                              showDialog(
-                                  context: context,
-                                  builder: (BuildContext context) {
-                                    return AlertDialog(
-                                      title: Text("Ó jaj!"),
-                                      content:
-                                          Text("Nincs esedékes átnéznivaló..."),
-                                    );
-                                  });
-                            } else {
-                              mode = "active";
-                              await nextActiveCard();
-                              await getStatsAll();
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) => const ReviewRoute()),
-                              );
-                            }
-                          },
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "active";
-                            await plusFiveActive();
-                            await nextActiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+5'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "active";
-                            await plusFiveActive();
-                            await plusFiveActive();
-                            await nextActiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+10'),
-                        ),
-                        OutlinedButton(
-                          onPressed: () async {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                  builder: (context) => const ReviewRoute()),
-                            );
-                            front.value = "";
-                            back.value = "";
-                            mode = "active";
-                            await plusFiveActive();
-                            await plusFiveActive();
-                            await plusFiveActive();
-                            await plusFiveActive();
-                            await nextActiveCard();
-                            await getStatsAll();
-                          },
-                          child: Text('+20'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                    const SizedBox(height: 16),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                              maxWidth:
+                                  wide ? kContentMaxWidth : double.infinity),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Card(
+                                margin: const EdgeInsets.all(10),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    children: [
+                                      const _HomeSectionTitle(
+                                        title: 'Passzív szókincs',
+                                        subtitle: 'Felismerés és megértés',
+                                      ),
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Új',
+                                                  value: newStateCountPassive
+                                                      .reactiveValue(context)),
+                                              _HomeStat(
+                                                  label: 'Tanulás',
+                                                  value: learningCountPassive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Átnéznivaló',
+                                                  value: reviewCountPassive
+                                                      .reactiveValue(context)),
+                                              _HomeStat(
+                                                  label: 'Újratanulás',
+                                                  value: relearningCountPassive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                          const Divider(),
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Esedékes',
+                                                  value: dueCountPassive
+                                                      .reactiveValue(context),
+                                                  prominent: true),
+                                              _HomeStat(
+                                                  label: 'Később',
+                                                  value: laterCountPassive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceEvenly,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          OutlinedButton(
+                                            child: const FaIcon(
+                                                FontAwesomeIcons.dumbbell),
+                                            onPressed: () async {
+                                              mode = "passive";
+                                              if (dueCountPassive.value == 0) {
+                                                showDialog(
+                                                    context: context,
+                                                    builder:
+                                                        (BuildContext context) {
+                                                      return const AlertDialog(
+                                                        title: Text("Ó jaj!"),
+                                                        content: Text(
+                                                            "Nincs esedékes átnéznivaló..."),
+                                                      );
+                                                    });
+                                              } else {
+                                                await nextPassiveCard();
+                                                await getStatsAll();
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (context) =>
+                                                          const ReviewRoute()),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "passive";
+                                              await plusFivePassive();
+                                              await nextPassiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+5'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "passive";
+                                              await plusFivePassive();
+                                              await plusFivePassive();
+                                              await nextPassiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+10'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "passive";
+                                              await plusFivePassive();
+                                              await plusFivePassive();
+                                              await plusFivePassive();
+                                              await plusFivePassive();
+                                              await nextPassiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+20'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () =>
+                                                _showRemoveCardsDialog(
+                                              context,
+                                              cardsBox: passiveCardsBox,
+                                              dueBox: passiveDueBox,
+                                              stateBox: passiveStateBox,
+                                              archiveBox: passiveArchiveBox,
+                                            ),
+                                            child: const Text('−5'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Card(
+                                margin: const EdgeInsets.all(10),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    children: [
+                                      const _HomeSectionTitle(
+                                        title: 'Aktív szókincs',
+                                        subtitle: 'Felidézés és használat',
+                                      ),
+                                      // Text(
+                                      //     '${statsPassiveState.value.due} ${statsPassiveState.value.later} ${statsPassiveState.value.learning} ${statsPassiveState.value.overdue}'),
+                                      // Text(statsActiveState.value.toString()), // nem kell
+                                      Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Új',
+                                                  value: newStateCountActive
+                                                      .reactiveValue(context)),
+                                              _HomeStat(
+                                                  label: 'Tanulás',
+                                                  value: learningCountActive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Átnéznivaló',
+                                                  value: reviewCountActive
+                                                      .reactiveValue(context)),
+                                              _HomeStat(
+                                                  label: 'Újratanulás',
+                                                  value: relearningCountActive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                          const Divider(),
+                                          Wrap(
+                                            alignment: WrapAlignment.center,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              _HomeStat(
+                                                  label: 'Esedékes',
+                                                  value: dueCountActive
+                                                      .reactiveValue(context),
+                                                  prominent: true),
+                                              _HomeStat(
+                                                  label: 'Később',
+                                                  value: laterCountActive
+                                                      .reactiveValue(context)),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                      Wrap(
+                                        alignment: WrapAlignment.spaceEvenly,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          OutlinedButton(
+                                            child: const FaIcon(
+                                                FontAwesomeIcons.dumbbell),
+                                            onPressed: () async {
+                                              await getStatsAll();
+                                              if (dueCountActive.value == 0) {
+                                                showDialog(
+                                                    context: context,
+                                                    builder:
+                                                        (BuildContext context) {
+                                                      return const AlertDialog(
+                                                        title: Text("Ó jaj!"),
+                                                        content: Text(
+                                                            "Nincs esedékes átnéznivaló..."),
+                                                      );
+                                                    });
+                                              } else {
+                                                mode = "active";
+                                                await nextActiveCard();
+                                                await getStatsAll();
+                                                Navigator.push(
+                                                  context,
+                                                  MaterialPageRoute(
+                                                      builder: (context) =>
+                                                          const ReviewRoute()),
+                                                );
+                                              }
+                                            },
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "active";
+                                              await plusFiveActive();
+                                              await nextActiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+5'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "active";
+                                              await plusFiveActive();
+                                              await plusFiveActive();
+                                              await nextActiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+10'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () async {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                    builder: (context) =>
+                                                        const ReviewRoute()),
+                                              );
+                                              front.value = "";
+                                              back.value = "";
+                                              mode = "active";
+                                              await plusFiveActive();
+                                              await plusFiveActive();
+                                              await plusFiveActive();
+                                              await plusFiveActive();
+                                              await nextActiveCard();
+                                              await getStatsAll();
+                                            },
+                                            child: const Text('+20'),
+                                          ),
+                                          OutlinedButton(
+                                            onPressed: () =>
+                                                _showRemoveCardsDialog(
+                                              context,
+                                              cardsBox: activeCardsBox,
+                                              dueBox: activeDueBox,
+                                              stateBox: activeStateBox,
+                                              archiveBox: activeArchiveBox,
+                                            ),
+                                            child: const Text('−5'),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
 
-            // stats frissítés...
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: IconButton(
-                      onPressed: () async {
-                        await getStatsAll();
-                        const snackBar = SnackBar(
-                          content: Text('Statisztikák frissítve'),
-                        );
-                        ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                      },
-                      icon: FaIcon(FontAwesomeIcons.arrowsRotate)),
-                )
-              ],
-            ),
-          ],
-                  ),
-                ),
-                ),
-              ),
-            ],
+                              // stats frissítés...
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(8.0),
+                                    child: IconButton(
+                                        onPressed: () async {
+                                          await getStatsAll();
+                                          const snackBar = SnackBar(
+                                            content:
+                                                Text('Statisztikák frissítve'),
+                                          );
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(snackBar);
+                                        },
+                                        icon: const FaIcon(
+                                            FontAwesomeIcons.arrowsRotate)),
+                                  )
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -552,6 +710,78 @@ const double kContentMaxWidth = 560;
 // Ennyivel lóg túl a felső sor a tartalom szélén (>= 720 px).
 const double kTopRowOverhang = 24;
 
+class _HomeSectionTitle extends StatelessWidget {
+  const _HomeSectionTitle({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      child: Column(
+        children: [
+          Text(title,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 23,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.4,
+                  color: colors.onSurface)),
+          const SizedBox(height: 4),
+          Text(subtitle.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: colors.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeStat extends StatelessWidget {
+  const _HomeStat(
+      {required this.label, required this.value, this.prominent = false});
+
+  final String label;
+  final Object value;
+  final bool prominent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+      decoration: BoxDecoration(
+        color: prominent
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(
+            text: '$value  ',
+            style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color:
+                    prominent ? colors.onPrimaryContainer : colors.onSurface)),
+        TextSpan(
+            text: label,
+            style: TextStyle(
+                fontSize: 12,
+                color: prominent
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant)),
+      ])),
+    );
+  }
+}
+
 /// Felső sor: balra az "AngolMag" szóvédjegy, jobbra a téma váltó
 /// (DRK/LGT). Az appnak nincs felület-nyelv váltója, ezért ENG/HUN nincs.
 class TopRow extends StatelessWidget {
@@ -563,7 +793,7 @@ class TopRow extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Row(
       children: [
-        Image.asset('assets/app_icon.png', width: 28, height: 28),
+        Image.asset('assets/app_icon.png', width: 36, height: 36),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -627,288 +857,165 @@ class ReviewRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: Text("${currentDue.reactiveValue(context) - 1}"),
-      ),
-      endDrawer: Drawer(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+        toolbarHeight: 72,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Switch(value: showBudges.value, onChanged: (bool value) {showBudges.value = false;} )
+            Text(
+              '${(currentDue.reactiveValue(context) - 1).clamp(0, 9999)}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              'hátralévő kártya',
+              style:
+                  TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+            ),
           ],
-        ), // Populate the Drawer in the next step.
+        ),
       ),
-      body: Card(
-        shadowColor: Colors.transparent,
-        margin: const EdgeInsets.all(8.0),
-        child: SizedBox.expand(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          "${front.reactiveValue(context)}",
-                          style: TextStyle(fontSize: 30),
-                        ),
-                      ]),
-                ),
-                // Divider(),
-                Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimationThingy(
-                          text: "${back.reactiveValue(context)}") // IconButton(
-                    ],
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Column(
+            children: [
+              Expanded(
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final compact = constraints.maxHeight < 500;
+                      return Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              children: [
+                                Text('KÉRDÉS', style: _reviewEyebrow(context)),
+                                const SizedBox(height: 12),
+                                Text(
+                                  front.reactiveValue(context),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: compact ? 25 : 32,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Divider(color: colorScheme.outlineVariant),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Column(
+                              children: [
+                                Text('VÁLASZ', style: _reviewEyebrow(context)),
+                                const SizedBox(height: 12),
+                                AnimationThingy(
+                                  text: back.reactiveValue(context),
+                                  fontSize: compact ? 25 : 30,
+                                  color: colorScheme.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            children: [
+                              Text(
+                                'Mennyire tudtad?',
+                                style: TextStyle(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceEvenly,
+                                  children: [
+                                    _ReviewRating(
+                                      label: 'Újra',
+                                      icon: FontAwesomeIcons.faceSadCry,
+                                      color: const Color(0xFF46627C),
+                                      onPressed: () =>
+                                          _submitReview(context, 'again'),
+                                    ),
+                                    _ReviewRating(
+                                      label: 'Nehéz',
+                                      icon: FontAwesomeIcons.faceRollingEyes,
+                                      color: const Color(0xFF527452),
+                                      onPressed: () =>
+                                          _submitReview(context, 'hard'),
+                                    ),
+                                    _ReviewRating(
+                                      label: 'Jó',
+                                      icon: FontAwesomeIcons.faceSmileBeam,
+                                      color: const Color(0xFF946A27),
+                                      onPressed: () =>
+                                          _submitReview(context, 'good'),
+                                    ),
+                                    _ReviewRating(
+                                      label: 'Könnyű',
+                                      icon: FontAwesomeIcons.faceKissWinkHeart,
+                                      color: const Color(0xFF9A514A),
+                                      onPressed: () =>
+                                          _submitReview(context, 'easy'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
-                // Divider(),
-                // Divider(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    Badge(
-                      isLabelVisible: showBudges.value,
-                      backgroundColor: Colors.blue,
-                      offset: Offset(-10, -5),
-                      label: Text('újra'),
-                      child: IconButton(
-                        onPressed: () async {
-                          if (mode == "passive") {
-                            await reviewPassive("again");
-                            await getStatsAll();
-                            if (dueCountPassive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextPassiveCard();
-                            }
-                          } else if (mode == "active") {
-                            await reviewActive("again");
-                            await getStatsAll();
-                            if (dueCountActive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextActiveCard();
-                            }
-                          }
-                        },
-                        icon: FaIcon(FontAwesomeIcons.faceSadCry),
-                        iconSize: 45,
-                        color: Colors.blue,
-                      ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _ReviewTool(
+                    label: 'Wiktionary',
+                    icon: FontAwesomeIcons.w,
+                    onPressed: () => _openReviewUrl(
+                      'https://hu.wiktionary.org/wiki/${currentWord.value}',
                     ),
-                    Badge(
-                      isLabelVisible: showBudges.value,
-                      backgroundColor: Colors.blue,
-                      offset: Offset(-10, -5),
-                      label: Text('nehéz'),
-                      child: IconButton(
-                        onPressed: () async {
-                          if (mode == "passive") {
-                            await reviewPassive("hard");
-                            await getStatsAll();
-                            if (dueCountPassive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextPassiveCard();
-                            }
-                          } else if (mode == "active") {
-                            await reviewActive("hard");
-                            await getStatsAll();
-                            if (dueCountActive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextActiveCard();
-                            }
-                          }
-                        },
-                        icon: FaIcon(FontAwesomeIcons.faceRollingEyes),
-                        iconSize: 45,
-                        color: Colors.green,
-                      ),
+                  ),
+                  _ReviewTool(
+                    label: 'Hunglish',
+                    icon: FontAwesomeIcons.h,
+                    onPressed: () => _openReviewUrl(
+                      'https://hunglish.hu/search?huSentence=&enSentence=${currentWord.value}&doc.genre=-10',
                     ),
-                    Badge(
-                      isLabelVisible: showBudges.value,
-                      backgroundColor: Colors.blue,
-                      offset: Offset(-10, -5),
-                      label: Text('jó'),
-                      child: IconButton(
-                        onPressed: () async {
-                          if (mode == "passive") {
-                            await reviewPassive("good");
-                            await getStatsAll();
-                            if (dueCountPassive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextPassiveCard();
-                            }
-                          } else if (mode == "active") {
-                            await reviewActive("good");
-                            await getStatsAll();
-                            if (dueCountActive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextActiveCard();
-                            }
-                          }
-                        },
-                        icon: FaIcon(FontAwesomeIcons.faceSmileBeam),
-                        iconSize: 45,
-                        color: Colors.orange,
-                      ),
+                  ),
+                  _ReviewTool(
+                    label: 'Fordítás',
+                    icon: FontAwesomeIcons.g,
+                    onPressed: () => _openReviewUrl(
+                      'https://translate.google.com/?sl=en&tl=hu&text=${currentWord.value}&op=translate',
                     ),
-                    Badge(
-                      isLabelVisible: showBudges.value,
-                      backgroundColor: Colors.blue,
-                      offset: Offset(-10, -5),
-                      label: Text('könnyű'),
-                      child: IconButton(
-                        onPressed: () async {
-                          if (mode == "passive") {
-                            await reviewPassive("easy");
-                            await getStatsAll();
-                            if (dueCountPassive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextPassiveCard();
-                            }
-                          } else if (mode == "active") {
-                            await reviewActive("easy");
-                            // await reviewActive("hard");
-                            await getStatsAll();
-                            if (dueCountActive.value == 0) {
-                              Navigator.pop(context);
-                            } else {
-                              await nextActiveCard();
-                            }
-                          }
-                        },
-                        icon: FaIcon(FontAwesomeIcons.faceKissWinkHeart),
-                        iconSize: 45,
-                        color: Colors.red,
-                      ),
-                    ),
-                    // Badge(
-                    //   offset: Offset(-10, -5),
-                    //   label: Text('kihagy'),
-                    //   child: IconButton(
-                    //     onPressed: () {
-                    //       if (skipAlertToldYou.value == false) {
-                    //         skipAlertToldYou.value = true;
-                    //         showDialog(
-                    //             context: context,
-                    //             builder: (BuildContext context) {
-                    //               return AlertDialog(
-                    //                 title: Text("Szkippelgetünk?"),
-                    //                 content: Text(
-                    //                     "Kihagyott szavak nem lesznek kikérdezve többé. Csak akkor hagyj ki szót, ha már tudod olyan jól a választ, hogy nem szükséges tanulnod, vagy ha valamiért nem akarod megtanulni az adott szót. (nyomd megint)"),
-                    //                 // actions: [
-                    //                 //   ElevatedButton(
-                    //                 //       onPressed: () {},
-                    //                 //       child: Text("Back")),
-                    //                 //   ElevatedButton(
-                    //                 //       onPressed: () {},
-                    //                 //       child: Text("Next")),
-                    //                 // ],
-                    //               );
-                    //             });
-                    //       } else {
-                    //         print(card);
-                    //         if (card.combination.toString() ==
-                    //             'Combination([0]-[1])') {
-                    //           // skippedIDsPassive.value.add(card.master.toString());
-                    //           skippedPassiveIDsbox.add(card.master.toString());
-                    //         } else {
-                    //           // skippedIDsActive.value.add(card.master.toString());
-                    //           skippedActiveIDsbox.add(card.master.toString());
-                    //         }
-                    //         dolphin.removeFromMaster(card.master.toString());
-                    //         front.value = card.front!.join();
-                    //         back.value = card.back!.join();
-                    //         stats.value = dolphin.summary();
-                    //         if (card.combination.toString() ==
-                    //             'Combination([0]-[1])') {
-                    //           statsPassiveState.value = dolphin
-                    //               .summary(); // state-be mentjük a passive tanulási stats-t (hogy milyen állapotban hány kártya van)
-                    //           removeAllMasters();
-                    //           addUntilCurrentLinePassive();
-                    //           loadPassiveReviews();
-                    //           removeSkippedIDsPassive();
-                    //         } else {
-                    //           statsActiveState.value = dolphin
-                    //               .summary(); // state-be mentjük a passive tanulási stats-t (hogy milyen állapotban hány kártya van)
-                    //           removeAllMasters();
-                    //           addUntilCurrentLineActive();
-                    //           loadActiveReviews();
-                    //           removeSkippedIDsActive();
-                    //         }
-                    //         if (stats.value.due! +
-                    //                 stats.value.overdue! +
-                    //                 stats.value.learning! ==
-                    //             0) {
-                    //           Navigator.pop(context);
-                    //         } else {
-                    //           card = dolphin.nextCard()!;
-                    //         }
-                    //       }
-                    //       ;
-                    //     },
-                    //     icon: FaIcon(FontAwesomeIcons.faceKissWinkHeart),
-                    //     iconSize: 45,
-                    //     color: Colors.red,
-                    //   ),
-                    // ),
-                  ],
-                ),
-                                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    IconButton(
-                      onPressed: () {
-                        var url = Uri.parse(
-                            "https://hu.wiktionary.org/wiki/${currentWord.value}");
-                        launchUrl(url);
-                      },
-                      icon: const FaIcon(FontAwesomeIcons.w),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        var url = Uri.parse(
-                            "https://hunglish.hu/search?huSentence=&enSentence=${currentWord.value}&doc.genre=-10");
-                        launchUrl(url);
-                      },
-                      icon: const FaIcon(FontAwesomeIcons.h),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        var url = Uri.parse(
-                            "https://translate.google.com/?sl=en&tl=hu&text=${currentWord.value}&op=translate");
-                        launchUrl(url);
-                        // launchURLAppHunglish;
-                      },
-                      icon: const FaIcon(FontAwesomeIcons.g),
-                    ),
-                    IconButton(
-                      onPressed: () {
-                        FlutterTts().speak(currentWord.value);
-                        ;
-                      },
-                      icon: const Icon(Icons.volume_up),
-                    ),
-                    SizedBox(width: 30),
-                  ],
-                ),
-
-              ],
-            ),
+                  ),
+                  _ReviewTool(
+                    label: 'Kiejtés',
+                    icon: FontAwesomeIcons.volumeHigh,
+                    onPressed: () => FlutterTts().speak(currentWord.value),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -916,120 +1023,224 @@ class ReviewRoute extends StatelessWidget {
   }
 }
 
+TextStyle _reviewEyebrow(BuildContext context) => TextStyle(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 11,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.2,
+    );
+
+Future<void> _submitReview(BuildContext context, String rating) async {
+  if (_isSubmittingReview || currentWord.value.isEmpty) return;
+  _isSubmittingReview = true;
+  try {
+    if (mode == 'passive') {
+      await reviewPassive(rating);
+    } else if (mode == 'active') {
+      await reviewActive(rating);
+    }
+    if (mode != 'passive' && mode != 'active') return;
+    await getStatsAll();
+    if (!context.mounted) return;
+    final dueCount =
+        mode == 'passive' ? dueCountPassive.value : dueCountActive.value;
+    if (dueCount == 0) {
+      Navigator.pop(context);
+    } else if (mode == 'passive') {
+      await nextPassiveCard();
+    } else if (mode == 'active') {
+      await nextActiveCard();
+    }
+  } finally {
+    _isSubmittingReview = false;
+  }
+}
+
+bool _isSubmittingReview = false;
+
+Future<void> _openReviewUrl(String url) async {
+  await launchUrl(Uri.parse(url));
+}
+
+class _ReviewRating extends StatelessWidget {
+  const _ReviewRating({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final FaIconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: SizedBox(
+                  width: 58,
+                  height: 58,
+                  child: Center(child: FaIcon(icon, size: 27, color: color)),
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewTool extends StatelessWidget {
+  const _ReviewTool({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final FaIconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Expanded(
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.08),
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Center(child: FaIcon(icon, size: 16, color: color)),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(label, maxLines: 1, style: const TextStyle(fontSize: 10)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _syncDeckMetadata(
+    dynamic cardsBox, dynamic dueBox, dynamic stateBox) async {
+  for (final key in cardsBox.keys) {
+    final data = _storedCard(cardsBox, key);
+    if (data != null) await _saveCardMetadata(key, data, dueBox, stateBox);
+  }
+}
+
+String? _cardState(Map<String, dynamic>? data) {
+  final value = data?['state'];
+  return value?.toString().split('.').last;
+}
+
 Future<void> getPassiveStats() async {
   newStateCountPassive.value = 0;
   learningCountPassive.value = 0;
   reviewCountPassive.value = 0;
   relearningCountPassive.value = 0;
-  for (var e in await passiveStateBox.keys) {
-    if (await passiveStateBox.get(e) == "newState") {
+  for (final key in passiveCardsBox.keys) {
+    final state = _cardState(_storedCard(passiveCardsBox, key));
+    if (state == "newState") {
       newStateCountPassive.value = newStateCountPassive.value + 1;
-    } else if (await passiveStateBox.get(e) == "learning") {
+    } else if (state == "learning") {
       learningCountPassive.value = learningCountPassive.value + 1;
-    } else if (await passiveStateBox.get(e) == "review") {
+    } else if (state == "review") {
       reviewCountPassive.value = reviewCountPassive.value + 1;
-    } else if (await passiveStateBox.get(e) == "relearning") {
+    } else if (state == "relearning") {
       relearningCountPassive.value = relearningCountPassive.value + 1;
     }
   }
-  // print("newState: ${newStateCountPassive.value}");
-  // print("learning: ${learningCountPassive.value}");
-  // print("review: ${reviewCountPassive.value}");
-  // print("relearning: ${relearningCountPassive.value}");
 }
 
-Future<void> plusFivePassive() async {
-  var igoal = await passiveCardsBox.length + 5;
-  print("passiveCardsBox.length: ${passiveCardsBox.length}");
-  for (var i = await passiveCardsBox.length; i < igoal; i++) {
-    print("i in plusFivePassive: $i");
-    await passiveCardsBox.put(englishWords[i], f.Card().toJson());
-    await passiveDueBox.put(
-        englishWords[i], await passiveCardsBox.get(englishWords[i])["due"]);
-    await passiveStateBox.put(englishWords[i],
-        passiveCardsBox.get(englishWords[i])["state"].toString());
-  }
-  print(passiveCardsBox.keys);
-}
+Future<void> plusFivePassive() => _addFiveNewCards(
+    passiveCardsBox, passiveDueBox, passiveStateBox, passiveArchiveBox);
 
-// Future<void> plusFivePassive() async {
-//   for (var i = 0; i < 5; i++) {
-//     for (var e in englishWords) {
-//       if (passiveCardsBox.keys.contains(e)) {
-//         print("vanmárilyen");
-//       } else {
-//         print("nincsmégilyen");
-//         print(e);
-//         await passiveCardsBox.put(e, f.Card().toJson());
-//         await passiveDueBox.put(e, await passiveCardsBox.get(e)["due"]);
-//         await passiveStateBox.put(
-//             e, passiveCardsBox.get(e)["state"].toString());
-//         break;
-//       }
-//     }
-//   }
-// }
+Future<void> nextPassiveCard() => _selectNextCard(
+      passiveCardsBox,
+      frontForWord: (word) => word,
+      backForWord: (word) => meaningBox.get(word, defaultValue: ''),
+    );
 
-Future<void> nextPassiveCard() async {
-  print(await passiveCardsBox.keys);
-  for (var e in await passiveCardsBox.keys) {
-    // if (passiveCardsBox.get(e) != "skip") {}
-    if (currentWord.value == "") {
-      currentWord.value = e;
-    } else {
-      if (DateTime.parse(await passiveDueBox.get(currentWord.value))
-              .compareTo(DateTime.parse(await passiveDueBox.get(e))) >
-          0) {
-        currentWord.value = e;
-      }
-    }
-  }
-  currentMeaning.value = meaningBox.get(currentWord.value);
-  print(currentWord.value);
-  print(currentMeaning.value);
-  front.value = currentWord.value;
-  back.value = currentMeaning.value;
-}
+Future<void> reviewPassive(String rating, {Future<void> Function()? speak}) =>
+    _reviewCurrentCard(
+      passiveCardsBox,
+      passiveDueBox,
+      passiveStateBox,
+      rating,
+      speak ?? ttsBothPassive,
+    );
 
-Future<void> reviewPassive(rating) async {
-  // card = f.Card.fromJson(await passiveCardsBox.get(currentWord.value));
-  now = DateTime.now();
-  schedulingCards = fsrs.repeat(card, now);
+Future<List<String>> removePassiveCards(int count) => _removeCardsFromDeck(
+      cardsBox: passiveCardsBox,
+      dueBox: passiveDueBox,
+      stateBox: passiveStateBox,
+      archiveBox: passiveArchiveBox,
+      count: count,
+    );
 
-  if (rating == "again") {
-    card = schedulingCards[f.Rating.again]!.card;
-  } else if (rating == "hard") {
-    card = schedulingCards[f.Rating.hard]!.card;
-  } else if (rating == "good") {
-    card = schedulingCards[f.Rating.good]!.card;
-  } else if (rating == "easy") {
-    card = schedulingCards[f.Rating.easy]!.card;
-  }
-  print(rating);
-  print(card);
-
-  await ttsBothPassive();
-
-  await passiveCardsBox.put(currentWord.value, card.toJson());
-  await passiveDueBox.put(
-      currentWord.value, await passiveCardsBox.get(currentWord.value)["due"]);
-  await passiveStateBox.put(currentWord.value,
-      passiveCardsBox.get(currentWord.value)["state"].toString());
-}
+Future<void> restorePassiveCards(List<String> words) => _restoreArchivedCards(
+      words: words,
+      cardsBox: passiveCardsBox,
+      dueBox: passiveDueBox,
+      stateBox: passiveStateBox,
+      archiveBox: passiveArchiveBox,
+    );
 
 Future<void> getActiveStats() async {
   newStateCountActive.value = 0;
   learningCountActive.value = 0;
   reviewCountActive.value = 0;
   relearningCountActive.value = 0;
-  for (var e in await activeStateBox.keys) {
-    if (await activeStateBox.get(e) == "newState") {
+  for (final key in activeCardsBox.keys) {
+    final state = _cardState(_storedCard(activeCardsBox, key));
+    if (state == "newState") {
       newStateCountActive.value = newStateCountActive.value + 1;
-    } else if (await activeStateBox.get(e) == "learning") {
+    } else if (state == "learning") {
       learningCountActive.value = learningCountActive.value + 1;
-    } else if (await activeStateBox.get(e) == "review") {
+    } else if (state == "review") {
       reviewCountActive.value = reviewCountActive.value + 1;
-    } else if (await activeStateBox.get(e) == "relearning") {
+    } else if (state == "relearning") {
       relearningCountActive.value = relearningCountActive.value + 1;
     }
   }
@@ -1039,97 +1250,288 @@ Future<void> getActiveStats() async {
   // print("relearning: ${relearningCountActive.value}");
 }
 
-Future<void> plusFiveActive() async {
-  var iigoal = await activeCardsBox.length + 5;
-  print("activeCardsBox.length: ${activeCardsBox.length}");
-  for (var i = await activeCardsBox.length; i < iigoal; i++) {
-    print("i in plusFiveActive: $i");
-    await activeCardsBox.put(englishWords[i], f.Card().toJson());
-    await activeDueBox.put(
-        englishWords[i], await activeCardsBox.get(englishWords[i])["due"]);
-    await activeStateBox.put(englishWords[i],
-        activeCardsBox.get(englishWords[i])["state"].toString());
+Future<void> plusFiveActive() => _addFiveNewCards(
+    activeCardsBox, activeDueBox, activeStateBox, activeArchiveBox);
+
+Future<void> nextActiveCard() => _selectNextCard(
+      activeCardsBox,
+      frontForWord: (word) => meaningBox.get(word, defaultValue: ''),
+      backForWord: (word) => word,
+    );
+
+Future<void> reviewActive(String rating, {Future<void> Function()? speak}) =>
+    _reviewCurrentCard(
+      activeCardsBox,
+      activeDueBox,
+      activeStateBox,
+      rating,
+      speak ?? ttsBothActive,
+    );
+
+Future<List<String>> removeActiveCards(int count) => _removeCardsFromDeck(
+      cardsBox: activeCardsBox,
+      dueBox: activeDueBox,
+      stateBox: activeStateBox,
+      archiveBox: activeArchiveBox,
+      count: count,
+    );
+
+Future<void> restoreActiveCards(List<String> words) => _restoreArchivedCards(
+      words: words,
+      cardsBox: activeCardsBox,
+      dueBox: activeDueBox,
+      stateBox: activeStateBox,
+      archiveBox: activeArchiveBox,
+    );
+
+Future<void> _addFiveNewCards(dynamic cardsBox, dynamic dueBox,
+    dynamic stateBox, dynamic archiveBox) async {
+  await _syncDeckMetadata(cardsBox, dueBox, stateBox);
+  var added = 0;
+  for (final word in englishWords) {
+    if (cardsBox.containsKey(word)) continue;
+    final data = _storedCard(archiveBox, word) ?? f.Card().toJson();
+    await archiveBox.delete(word);
+    await cardsBox.put(word, data);
+    await _saveCardMetadata(word, data, dueBox, stateBox);
+    added++;
+    if (added == 5) break;
   }
-  print(activeCardsBox.keys);
 }
 
-// Future<void> plusFiveActive() async {
-//   for (var i = 0; i < 5; i++) {
-//     for (var e in englishWords) {
-//       if (activeCardsBox.keys.contains(e)) {
-//         print("vanmárilyen");
-//       } else {
-//         print("nincsmégilyen");
-//         print(e);
-//         await activeCardsBox.put(e, f.Card().toJson());
-//         await activeDueBox.put(e, await activeCardsBox.get(e)["due"]);
-//         await activeStateBox.put(e, activeCardsBox.get(e)["state"].toString());
-//         break;
-//       }
-//     }
-//   }
-// }
+Future<List<String>> _removeCardsFromDeck({
+  required dynamic cardsBox,
+  required dynamic dueBox,
+  required dynamic stateBox,
+  required dynamic archiveBox,
+  required int count,
+}) async {
+  final candidates = <({String word, DateTime due})>[];
+  for (final key in cardsBox.keys) {
+    final data = _storedCard(cardsBox, key);
+    final due = data == null ? null : _storedDue(data);
+    if (due != null) candidates.add((word: key.toString(), due: due));
+  }
+  candidates.sort((a, b) => a.due.compareTo(b.due));
 
-Future<void> nextActiveCard() async {
-  print(await activeCardsBox.keys);
-  for (var e in await activeCardsBox.keys) {
-    // if (activeCardsBox.get(e) != "skip") {}
-    if (currentWord.value == "") {
-      currentWord.value = e;
-    } else {
-      if (DateTime.parse(await activeDueBox.get(currentWord.value))
-              .compareTo(DateTime.parse(await activeDueBox.get(e))) >
-          0) {
-        currentWord.value = e;
-      }
+  final removed = <String>[];
+  for (final candidate in candidates.take(count)) {
+    final data = _storedCard(cardsBox, candidate.word);
+    if (data == null) continue;
+    await archiveBox.put(candidate.word, data);
+    await cardsBox.delete(candidate.word);
+    await dueBox.delete(candidate.word);
+    await stateBox.delete(candidate.word);
+    removed.add(candidate.word);
+  }
+  return removed;
+}
+
+Future<void> _restoreArchivedCards({
+  required List<String> words,
+  required dynamic cardsBox,
+  required dynamic dueBox,
+  required dynamic stateBox,
+  required dynamic archiveBox,
+}) async {
+  for (final word in words) {
+    final data = _storedCard(archiveBox, word);
+    if (data == null) continue;
+    await cardsBox.put(word, data);
+    await _saveCardMetadata(word, data, dueBox, stateBox);
+    await archiveBox.delete(word);
+  }
+}
+
+Future<void> _showRemoveCardsDialog(
+  BuildContext context, {
+  required dynamic cardsBox,
+  required dynamic dueBox,
+  required dynamic stateBox,
+  required dynamic archiveBox,
+}) async {
+  await getStatsAll();
+  if (!context.mounted) return;
+  final isPassive = identical(cardsBox, passiveCardsBox);
+  final due = isPassive ? dueCountPassive.value : dueCountActive.value;
+  final later = isPassive ? laterCountPassive.value : laterCountActive.value;
+  final total = due + later;
+  final controller = TextEditingController(text: '5');
+  final count = await showDialog<int>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Kártyák kivétele'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Esedékes: $due · Később: $later'),
+          const SizedBox(height: 12),
+          const Text('A leghamarabb esedékes kártyákat veszi ki először.'),
+          TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Kiveendő kártyák száma',
+              suffixText: 'db',
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Mégse'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            dialogContext,
+            int.tryParse(controller.text),
+          ),
+          child: const Text('Kivétel'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (!context.mounted) return;
+  if (count == null || count <= 0) return;
+  if (count > total) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Legfeljebb $total kártyát lehet kivenni.')),
+    );
+    return;
+  }
+
+  final removed = await _removeCardsFromDeck(
+    cardsBox: cardsBox,
+    dueBox: dueBox,
+    stateBox: stateBox,
+    archiveBox: archiveBox,
+    count: count,
+  );
+  await getStatsAll();
+  if (!context.mounted || removed.isEmpty) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('${removed.length} kártya kivéve'),
+      action: SnackBarAction(
+        label: 'Visszavonás',
+        onPressed: () async {
+          await _restoreArchivedCards(
+            words: removed,
+            cardsBox: cardsBox,
+            dueBox: dueBox,
+            stateBox: stateBox,
+            archiveBox: archiveBox,
+          );
+          await getStatsAll();
+        },
+      ),
+    ),
+  );
+}
+
+Map<String, dynamic>? _storedCard(dynamic cardsBox, dynamic word) {
+  final value = cardsBox.get(word);
+  if (value is! Map) return null;
+  return Map<String, dynamic>.from(value);
+}
+
+DateTime? _storedDue(Map<String, dynamic> data) {
+  final value = data['due'];
+  if (value is DateTime) return value;
+  if (value is String) return DateTime.tryParse(value);
+  if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
+  return null;
+}
+
+Future<void> _saveCardMetadata(dynamic word, Map<String, dynamic> data,
+    dynamic dueBox, dynamic stateBox) async {
+  // Keep the legacy boxes in sync for compatibility; card JSON is canonical.
+  await dueBox.put(word, data['due']);
+  await stateBox.put(word, data['state'].toString());
+}
+
+Future<void> _selectNextCard(
+  dynamic cardsBox, {
+  required String Function(String word) frontForWord,
+  required String Function(String word) backForWord,
+}) async {
+  String? nextWord;
+  DateTime? earliestDue;
+  for (final key in cardsBox.keys) {
+    final word = key.toString();
+    final data = _storedCard(cardsBox, key);
+    final due = data == null ? null : _storedDue(data);
+    if (due == null) continue;
+    if (earliestDue == null || due.isBefore(earliestDue)) {
+      nextWord = word;
+      earliestDue = due;
     }
   }
-  currentMeaning.value = meaningBox.get(currentWord.value);
-  print(currentWord.value);
-  print(currentMeaning.value);
-  front.value = currentMeaning.value;
-  back.value = currentWord.value;
-}
 
-Future<void> reviewActive(rating) async {
-  // card = f.Card.fromJson(await activeCardsBox.get(currentWord.value));
-  now = DateTime.now();
-  schedulingCards = fsrs.repeat(card, now);
-  print(card);
-  if (rating == "again") {
-    card = schedulingCards[f.Rating.again]!.card;
-  } else if (rating == "hard") {
-    card = schedulingCards[f.Rating.hard]!.card;
-  } else if (rating == "good") {
-    card = schedulingCards[f.Rating.good]!.card;
-  } else if (rating == "easy") {
-    card = schedulingCards[f.Rating.easy]!.card;
+  if (nextWord == null) {
+    currentWord.value = '';
+    currentMeaning.value = '';
+    front.value = '';
+    back.value = '';
+    return;
   }
 
-  await ttsBothActive();
+  currentWord.value = nextWord;
+  currentMeaning.value = meaningBox.get(nextWord, defaultValue: '');
+  front.value = frontForWord(nextWord);
+  back.value = backForWord(nextWord);
+}
 
-  await activeCardsBox.put(currentWord.value, card.toJson());
-  await activeDueBox.put(
-      currentWord.value, await activeCardsBox.get(currentWord.value)["due"]);
-  await activeStateBox.put(currentWord.value,
-      activeCardsBox.get(currentWord.value)["state"].toString());
+Future<void> _reviewCurrentCard(
+  dynamic cardsBox,
+  dynamic dueBox,
+  dynamic stateBox,
+  String rating,
+  Future<void> Function() speak,
+) async {
+  final data = _storedCard(cardsBox, currentWord.value);
+  if (data == null) return;
+
+  final oldCard = f.Card.fromJson(data);
+  final reviewedAt = DateTime.now();
+  final choices = fsrs.repeat(oldCard, reviewedAt);
+  final f.Rating fsrsRating;
+  switch (rating) {
+    case 'again':
+      fsrsRating = f.Rating.again;
+    case 'hard':
+      fsrsRating = f.Rating.hard;
+    case 'good':
+      fsrsRating = f.Rating.good;
+    case 'easy':
+      fsrsRating = f.Rating.easy;
+    default:
+      return;
+  }
+
+  final updatedCard = choices[fsrsRating]!.card;
+  final updatedData = updatedCard.toJson();
+  await cardsBox.put(currentWord.value, updatedData);
+  await _saveCardMetadata(currentWord.value, updatedData, dueBox, stateBox);
+  await speak();
 }
 
 Future<void> getPassiveDueAndLater() async {
   dueCountPassive.value = 0;
   laterCountPassive.value = 0;
-  if (passiveCardsBox.length > 0) {
-    for (var e in passiveCardsBox.keys) {
-      if (DateTime.parse(await passiveDueBox.get(e)).compareTo(DateTime.now()) <
-          0) {
-        dueCountPassive.value = dueCountPassive.value + 1;
-      } else
-      // if (DateTime.parse(await passiveDueBox.get(e))
-      //         .compareTo(DateTime.now()) >
-      //     0)
-      {
-        laterCountPassive.value = laterCountPassive.value + 1;
-      }
+  final now = DateTime.now();
+  for (final key in passiveCardsBox.keys) {
+    final data = _storedCard(passiveCardsBox, key);
+    final due = data == null ? null : _storedDue(data);
+    if (due == null) continue;
+    if (!due.isAfter(now)) {
+      dueCountPassive.value = dueCountPassive.value + 1;
+    } else {
+      laterCountPassive.value = laterCountPassive.value + 1;
     }
   }
 }
@@ -1137,18 +1539,15 @@ Future<void> getPassiveDueAndLater() async {
 Future<void> getActiveDueAndLater() async {
   dueCountActive.value = 0;
   laterCountActive.value = 0;
-  if (activeCardsBox.length > 0) {
-    for (var e in activeCardsBox.keys) {
-      if (DateTime.parse(await activeDueBox.get(e)).compareTo(DateTime.now()) <
-          0) {
-        dueCountActive.value = dueCountActive.value + 1;
-      } else
-      // if (DateTime.parse(await activeDueBox.get(e))
-      //         .compareTo(DateTime.now()) >
-      //     0)
-      {
-        laterCountActive.value = laterCountActive.value + 1;
-      }
+  final now = DateTime.now();
+  for (final key in activeCardsBox.keys) {
+    final data = _storedCard(activeCardsBox, key);
+    final due = data == null ? null : _storedDue(data);
+    if (due == null) continue;
+    if (!due.isAfter(now)) {
+      dueCountActive.value = dueCountActive.value + 1;
+    } else {
+      laterCountActive.value = laterCountActive.value + 1;
     }
   }
 }
