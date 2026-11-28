@@ -218,7 +218,9 @@ class HomeRoute extends StatelessWidget {
                   constraints: BoxConstraints(
                       maxWidth: wide ? kContentMaxWidth : double.infinity),
                   child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            const Spacer(),
             Card(
               margin: EdgeInsets.all(10),
               child: Padding(
@@ -500,6 +502,7 @@ class HomeRoute extends StatelessWidget {
                 )
               ],
             ),
+            const Spacer(),
           ],
                   ),
                 ),
@@ -528,6 +531,8 @@ class TopRow extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Row(
       children: [
+        Image.asset('assets/app_icon.png', width: 28, height: 28),
+        const SizedBox(width: 8),
         Text(
           'AngolMag',
           style: TextStyle(

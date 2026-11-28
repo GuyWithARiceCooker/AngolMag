@@ -26,6 +26,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/app_icon.png
 
 icons_launcher:
   image_path: "assets/ic_logo_border.png"
