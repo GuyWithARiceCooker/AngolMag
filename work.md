@@ -19,6 +19,10 @@ Two flaws found in `lib/main.dart`:
 - No backup or sync for the Hive boxes; data loss is possible on clear or crash.
 - `currentWord` is shared globally between passive and active modes, which can confuse which card is being reviewed.
 
+## Payment model target
+
+- **First 500 words free.** The freemium gate should open after 500 words of vocabulary have been reviewed (across passive and/or active). Everything beyond that requires a paid plan.
+
 ## Related (yibu repo, not this one)
 
 - Speech recognition: add a `bothLangs()` helper so `recognition.lang` accepts both the UI language and the practice language (e.g. `hu-HU,en-US`) instead of only the practice language. Frontend-only change in `index.html`.
