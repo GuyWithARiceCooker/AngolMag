@@ -23,7 +23,15 @@ Two flaws found in `lib/main.dart`:
 
 - **First 500 words free.** The freemium gate should open after 500 words of vocabulary have been reviewed (across passive and/or active). Everything beyond that requires a paid plan.
 
+## Vocabulary foundation (long-term goal)
+
+- The cleaned dictionary has **35,577 words**; the profanity list is separate at 137. A truncated 5,600-word subset exists for the app.
+- **Number every word with a stable ID** shared across all languages. Each language gets its own translation file keyed by the same number, so learners on different languages build on a common vocabulary axis — the same word #4,217 means the same concept everywhere.
+- This is the backbone for cross-learner understanding: a Hungarian and a German learner at word 3,000 share the same reference points, and the walking-podcast / generated-conversation features (see yibu log) can pull from this numbered core.
+- Not started; treat as the architectural target the SRS and word lists should converge toward.
+
 ## Related (yibu repo, not this one)
 
 - Speech recognition: add a `bothLangs()` helper so `recognition.lang` accepts both the UI language and the practice language (e.g. `hu-HU,en-US`) instead of only the practice language. Frontend-only change in `index.html`.
 - Cloudflare Workers (`yibu-stt-test`, `maria-tutor`): optional `language` parameter for Whisper; tutor system prompt should reply in the learner's language when they speak it, gently encouraging the target language.
+- Walking podcast: generate short conversations from known + learning words, savable offline for walks. Idea only, not started.
