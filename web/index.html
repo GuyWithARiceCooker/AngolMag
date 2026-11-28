@@ -5,8 +5,8 @@
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
 
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
+    The path provided below has to start and end with a slash "/" in order for it
+    to work correctly.
 
     For more details:
     * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
@@ -30,11 +30,29 @@
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>AngolMag</title>
-  <meta name="theme-color" content="#FFC107">
+  <meta name="theme-color" content="#121212">
   <link rel="manifest" href="manifest.json">
   <style>
-    body { margin: 0; background: #FFC107; }
-    @media (prefers-color-scheme: dark) { body { background: #141218; } }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: #121212;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+    .app-frame {
+      width: 100%;
+      max-width: 720px;
+      background: #fafafa;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+    @media (max-width: 760px) {
+      .app-frame { border-radius: 0; }
+    }
+    flutter-view { display: block; width: 100%; height: 100%; }
   </style>
 
   <script>
@@ -45,6 +63,7 @@
   <script src="flutter.js" defer></script>
 </head>
 <body>
+  <div class="app-frame">
   <script>
     window.addEventListener('load', function(ev) {
       // Download main.dart.js
@@ -60,5 +79,6 @@
       });
     });
   </script>
+  </div>
 </body>
 </html>
