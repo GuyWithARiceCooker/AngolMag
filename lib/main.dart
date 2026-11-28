@@ -242,41 +242,50 @@ class HomeRoute extends StatelessWidget {
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'új státuszú: ${newStateCountPassive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'tanulás alatt: ${learningCountPassive.reactiveValue(context)}'),
                           ],
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'átnéznivaló: ${reviewCountPassive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'újra tanulás alatt: ${relearningCountPassive.reactiveValue(context)}'),
                           ],
                         ),
                         Divider(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'esedékes: ${dueCountPassive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'később: ${laterCountPassive.reactiveValue(context)}'),
                           ],
                         ),
                       ],
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         OutlinedButton(
                           child: FaIcon(FontAwesomeIcons.dumbbell),
@@ -374,41 +383,50 @@ class HomeRoute extends StatelessWidget {
                     Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'új státuszú: ${newStateCountActive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'tanulás alatt: ${learningCountActive.reactiveValue(context)}'),
                           ],
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'átnéznivaló: ${reviewCountActive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'újra tanulás alatt: ${relearningCountActive.reactiveValue(context)}'),
                           ],
                         ),
                         Divider(),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 2,
                           children: [
                             Text(
                                 'esedékes: ${dueCountActive.reactiveValue(context)}'),
-                            Text('  '),
                             Text(
                                 'később: ${laterCountActive.reactiveValue(context)}'),
                           ],
                         ),
                       ],
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    Wrap(
+                      alignment: WrapAlignment.spaceEvenly,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         OutlinedButton(
                           child: FaIcon(FontAwesomeIcons.dumbbell),
@@ -547,16 +565,19 @@ class TopRow extends StatelessWidget {
       children: [
         Image.asset('assets/app_icon.png', width: 28, height: 28),
         const SizedBox(width: 8),
-        Text(
-          'AngolMag',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
-            color: theme.colorScheme.onSurface,
+        Expanded(
+          child: Text(
+            'AngolMag',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.5,
+              color: theme.colorScheme.onSurface,
+            ),
           ),
         ),
-        const Spacer(),
         TopRowButton(
           label: isDark ? 'LGT' : 'DRK',
           tooltip: isDark ? 'Világos mód' : 'Sötét mód',
