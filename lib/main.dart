@@ -196,8 +196,18 @@ class HomeRoute extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(builder: (context, constraints) {
           final wide = constraints.maxWidth >= 720;
-          return ListView(
-            padding: const EdgeInsets.only(top: 12, bottom: 24),
+          // Görgethető, de legalább a viewport magasságú tartalom, hogy a
+          // kártyák függőlegesen középre kerüljenek (ListView-ban a Spacer /
+          // Expanded nem működik, mert a magasság nincs korlátozva).
+          const vPad = EdgeInsets.only(top: 12, bottom: 24);
+          return SingleChildScrollView(
+            padding: vPad,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  minHeight:
+                      (constraints.maxHeight - vPad.vertical).clamp(0.0, double.infinity)),
+              child: IntrinsicHeight(
+                child: Column(
             children: [
               // Felső sor: a görgethető tartalom része (nem rögzített).
               Center(
@@ -213,14 +223,15 @@ class HomeRoute extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Center(
+              Expanded(
+                child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                       maxWidth: wide ? kContentMaxWidth : double.infinity),
                   child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Spacer(),
             Card(
               margin: EdgeInsets.all(10),
               child: Padding(
@@ -502,12 +513,15 @@ class HomeRoute extends StatelessWidget {
                 )
               ],
             ),
-            const Spacer(),
           ],
                   ),
                 ),
+                ),
               ),
             ],
+                ),
+              ),
+            ),
           );
         }),
       ),
