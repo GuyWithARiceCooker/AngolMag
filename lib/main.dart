@@ -83,6 +83,8 @@ var currentDue = ReactiveValueNotifier(0);
 final fsrs = f.FSRS();
 
 var flutterTts = FlutterTts();
+final appIsInitialized = ValueNotifier<bool>(false);
+final appStartupError = ValueNotifier<String?>(null);
 
 // final translator = GoogleTranslator();
 
@@ -94,71 +96,8 @@ void main() async {
       prefix:
           'io.github.nameweird.angolmag'); // A unique SharedPreferences prefix for your app
 
-// var engines = await glFlutterTts.getEngines;
-
-  // Web: a böngészőben nincs Android TTS motor, ezért ott kihagyjuk.
-  try {
-    if (!kIsWeb) await flutterTts.setEngine("com.google.android.tts");
-    await flutterTts.setLanguage("en-US");
-    await flutterTts.awaitSpeakCompletion(true);
-  } catch (e) {
-    // TTS nem elérhető ezen a platformon
-  }
-
-  await Hive.initFlutter();
-
-  meaningBox = await Hive.openBox('meaningBox');
-  passiveCardsBox = await Hive.openBox('passiveCardsBox');
-  activeCardsBox = await Hive.openBox('activeCardsBox');
-  passiveDueBox = await Hive.openBox('passiveDueBox');
-  activeDueBox = await Hive.openBox('activeDueBox');
-  passiveStateBox = await Hive.openBox('passiveStateBox');
-  activeStateBox = await Hive.openBox('activeStateBox');
-  passiveArchiveBox = await Hive.openBox('passiveArchiveBox');
-  activeArchiveBox = await Hive.openBox('activeArchiveBox');
-
-  await _syncDeckMetadata(passiveCardsBox, passiveDueBox, passiveStateBox);
-  await _syncDeckMetadata(activeCardsBox, activeDueBox, activeStateBox);
-
-  await meaningBox.clear();
-
-  // if (await meaningBox.length == 0) {
-  //   for (var e in enhuDictionary.keys) {
-  //     await meaningBox.put(e, enhuDictionary[e]);
-  //   }
-  // }
-
-  // Egyben írjuk be (webes IndexedDB-n soronként nagyon lassú lenne).
-  await meaningBox.putAll(enhuDictionary);
-
-  // print(await meaningBox.length);
-
-  // await passiveCardsBox.clear();
-  // await passiveDueBox.clear();
-  // await activeCardsBox.clear();
-  // await activeDueBox.clear();
-  // await passiveStateBox.clear();
-  // await activeStateBox.clear();
-
-  // print("passiveCardsBox.length: ${passiveCardsBox.length}");
-
-  // // adunk +5öt a passzívhoz
-  // await plusFivePassive();
-
-  // // kövi kari
-  // await nextPassiveCard();
-
-  // // reviewolunk egyet
-  // await reviewPassive("again");
-
-  // // stats betöltése
-  await getStatsAll();
-  // print(dueCountPassive.value);
-  // print(laterCountPassive.value);
-  // await plusFivePassive();
-  // await nextPassiveCard();
-  // print("${currentWord.value} ${currentMeaning.value}");
-
+  // Draw Flutter's own splash immediately. Loading the local dictionary and
+  // opening Hive boxes can take long enough to look like the app has frozen.
   runApp(ValueListenableBuilder<String>(
     valueListenable: themeModeSetting,
     builder: (context, mode, _) => MaterialApp(
@@ -195,7 +134,6 @@ void main() async {
           ),
         ),
         brightness: Brightness.light,
-        /* light theme settings */
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
@@ -204,59 +142,136 @@ void main() async {
           seedColor: const Color(0xFFA7C99D),
           brightness: Brightness.dark,
         ),
-        /* dark theme settings */
       ),
-      // themeMode: darkMode.value,
       themeMode: themeModeFromSetting(mode),
-      /* ThemeMode.system to follow system theme, 
-         ThemeMode.light for light theme, 
-         ThemeMode.dark for dark theme
-      */
       debugShowCheckedModeBanner: false,
       title: 'AngolMag',
-      home: const StartupSplash(),
+      home: ValueListenableBuilder<bool>(
+        valueListenable: appIsInitialized,
+        builder: (context, initialized, _) => initialized
+            ? const HomeRoute()
+            : ValueListenableBuilder<String?>(
+                valueListenable: appStartupError,
+                builder: (context, error, _) => StartupSplash(error: error),
+              ),
+      ),
     ),
   ));
-}
 
-class StartupSplash extends StatefulWidget {
-  const StartupSplash({super.key});
+// var engines = await glFlutterTts.getEngines;
 
-  @override
-  State<StartupSplash> createState() => _StartupSplashState();
-}
-
-class _StartupSplashState extends State<StartupSplash> {
-  @override
-  void initState() {
-    super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const HomeRoute()),
-      );
-    });
+  // Web: a böngészőben nincs Android TTS motor, ezért ott kihagyjuk.
+  try {
+    if (!kIsWeb) await flutterTts.setEngine("com.google.android.tts");
+    await flutterTts.setLanguage("en-US");
+    await flutterTts.awaitSpeakCompletion(true);
+  } catch (e) {
+    // TTS nem elérhető ezen a platformon
   }
+
+  try {
+    await Hive.initFlutter();
+
+    meaningBox = await Hive.openBox('meaningBox');
+    passiveCardsBox = await Hive.openBox('passiveCardsBox');
+    activeCardsBox = await Hive.openBox('activeCardsBox');
+    passiveDueBox = await Hive.openBox('passiveDueBox');
+    activeDueBox = await Hive.openBox('activeDueBox');
+    passiveStateBox = await Hive.openBox('passiveStateBox');
+    activeStateBox = await Hive.openBox('activeStateBox');
+    passiveArchiveBox = await Hive.openBox('passiveArchiveBox');
+    activeArchiveBox = await Hive.openBox('activeArchiveBox');
+
+    await _syncDeckMetadata(passiveCardsBox, passiveDueBox, passiveStateBox);
+    await _syncDeckMetadata(activeCardsBox, activeDueBox, activeStateBox);
+
+    // A szótár csak első indításkor kerül a helyi adatbázisba. A korábbi
+    // clear + putAll minden megnyitáskor újraírta az egész szótárat, és ez
+    // hosszú ideig a splash képernyőn tarthatta az alkalmazást.
+    if (meaningBox.isEmpty) {
+      await meaningBox.putAll(enhuDictionary);
+    }
+
+    // print(await meaningBox.length);
+
+    // await passiveCardsBox.clear();
+    // await passiveDueBox.clear();
+    // await activeCardsBox.clear();
+    // await activeDueBox.clear();
+    // await passiveStateBox.clear();
+    // await activeStateBox.clear();
+
+    // print("passiveCardsBox.length: ${passiveCardsBox.length}");
+
+    // // adunk +5öt a passzívhoz
+    // await plusFivePassive();
+
+    // // kövi kari
+    // await nextPassiveCard();
+
+    // // reviewolunk egyet
+    // await reviewPassive("again");
+
+    // // stats betöltése
+    await getStatsAll();
+    // print(dueCountPassive.value);
+    // print(laterCountPassive.value);
+    // await plusFivePassive();
+    // await nextPassiveCard();
+    // print("${currentWord.value} ${currentMeaning.value}");
+
+    appIsInitialized.value = true;
+  } catch (e, stackTrace) {
+    debugPrint('App startup failed: $e\n$stackTrace');
+    appStartupError.value =
+        'Nem sikerült betölteni az alkalmazás adatait. Indítsd újra az appot.';
+  }
+}
+
+class StartupSplash extends StatelessWidget {
+  const StartupSplash({super.key, this.error});
+
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       body: Center(
-        child: Row(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/app_icon.png', width: 84, height: 84),
-            const SizedBox(width: 18),
-            Text(
-              'AngolMag',
-              style: TextStyle(
-                color: theme.colorScheme.onSurface,
-                fontSize: 30,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.5,
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child:
+                      Image.asset('assets/app_icon.png', width: 84, height: 84),
+                ),
+                const SizedBox(width: 18),
+                Text(
+                  'AngolMag',
+                  style: TextStyle(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ],
             ),
+            if (error != null) ...[
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -342,6 +357,7 @@ class HomeRoute extends StatelessWidget {
                                                       .reactiveValue(context)),
                                             ],
                                           ),
+                                          const SizedBox(height: 4),
                                           Wrap(
                                             alignment: WrapAlignment.center,
                                             crossAxisAlignment:
@@ -521,6 +537,7 @@ class HomeRoute extends StatelessWidget {
                                                       .reactiveValue(context)),
                                             ],
                                           ),
+                                          const SizedBox(height: 4),
                                           Wrap(
                                             alignment: WrapAlignment.center,
                                             crossAxisAlignment:
@@ -793,7 +810,10 @@ class TopRow extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     return Row(
       children: [
-        Image.asset('assets/app_icon.png', width: 36, height: 36),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.asset('assets/app_icon.png', width: 36, height: 36),
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
