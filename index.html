@@ -30,7 +30,10 @@
       gap: 16px;
       margin-bottom: 0.2em;
     }
-    .logo-row svg { flex-shrink: 0; }
+    .logo-row img {
+      flex-shrink: 0;
+      border-radius: 12px;
+    }
     h1 { font-size: 2.4em; }
     h2 { font-size: 1.4em; color: #555; font-weight: 500; }
     p { font-size: 1.05em; }
@@ -54,12 +57,7 @@
 <body>
   <div class="content">
     <div class="logo-row">
-      <svg width="56" height="56" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="56" height="56" rx="12" fill="#d2381b"/>
-        <path d="M16 38 L28 14 L40 38" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <path d="M21 30 H35" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="28" cy="42" r="2.2" fill="#fff"/>
-      </svg>
+      <img src="assets/app_icon.png" width="56" height="56" alt="AngolMag logo">
       <h1>AngolMag</h1>
     </div>
     <h2>Angol szó-kikérdező</h2>
@@ -69,9 +67,6 @@
     <div class="downloads">
       <h3>Letöltés Androidra</h3>
       <p><a class="dl-btn" href="https://github.com/GuyWithARiceCooker/AngolMag/releases">AngolMag APK letöltése</a></p>
-
-      <h3>Letöltés iPhone-ra</h3>
-      <p><a href="#">iOS App Store</a> (hamarosan)</p>
 
       <h3>Webes verzió</h3>
       <p><a href="https://guywitharicecooker.github.io/AngolMag/">Nyisd meg a böngészőben</a></p>
